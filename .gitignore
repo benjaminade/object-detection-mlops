@@ -1,0 +1,24 @@
+# Model files — too large for GitHub (download from TF Model Zoo)
+models/faster_rcnn/1/variables/
+models/faster_rcnn/1/saved_model.pb
+
+# Runtime directories — created automatically by Flask
+originals/
+static/uploads/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Environment files
+.env
+*.egg-info/
+
+# Docker volumes
+.docker/
+
+# Windows system files
+Thumbs.db
+desktop.ini

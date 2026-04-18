@@ -1,0 +1,753 @@
+/* ==========================================================================
+   style.css
+   External stylesheet for the Object Detection MLOps Web Application
+   7147COMP Enterprise Machine Learning — Coursework 2
+
+   Sections:
+     1. CSS Variables & Theme
+     2. Reset & Base
+     3. Layout & Navigation
+     4. Index Page — Upload Form
+     5. Results Page
+     6. Metrics Page
+     7. Tables
+     8. Alerts & Flash Messages
+     9. Utility Classes
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. CSS Variables & Theme
+   All colours, fonts, spacing, and radii defined here.
+   Using variables ensures the theme is changed in one place only.
+   ========================================================================== */
+
+:root {
+  /* Primary palette — dark professional with teal accent */
+  --colour-bg:           #0d1117;   /* page background — very dark navy     */
+  --colour-surface:      #161b22;   /* card / panel background               */
+  --colour-surface-2:    #21262d;   /* nested surface / table row hover      */
+  --colour-border:       #30363d;   /* subtle border on cards and inputs     */
+  --colour-accent:       #00e5a0;   /* teal accent — buttons, highlights     */
+  --colour-accent-dark:  #00b37d;   /* darker teal for hover states          */
+  --colour-accent-dim:   rgba(0, 229, 160, 0.12); /* transparent teal fill  */
+  --colour-danger:       #f85149;   /* error / invalid file type             */
+  --colour-warning:      #e3b341;   /* warning indicators                    */
+  --colour-success:      #3fb950;   /* success / confirmed actions           */
+
+  /* Typography */
+  --colour-text-primary:   #e6edf3; /* main body text                        */
+  --colour-text-secondary: #8b949e; /* muted labels, captions                */
+  --colour-text-accent:    #00e5a0; /* accent-coloured text                  */
+
+  /* Font stack — clean monospace-influenced sans for a technical feel */
+  --font-primary: "DM Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono:    "JetBrains Mono", "Fira Code", "Courier New", monospace;
+
+  /* Spacing scale */
+  --space-xs:  0.25rem;
+  --space-sm:  0.5rem;
+  --space-md:  1rem;
+  --space-lg:  1.5rem;
+  --space-xl:  2rem;
+  --space-2xl: 3rem;
+
+  /* Border radii */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-mid:  250ms ease;
+
+  /* Card shadow */
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.4), 0 4px 16px rgba(0,0,0,0.3);
+}
+
+
+/* ==========================================================================
+   2. Reset & Base
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-primary);
+  background-color: var(--colour-bg);
+  color: var(--colour-text-primary);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* Import Google Fonts — DM Sans and JetBrains Mono */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+a {
+  color: var(--colour-accent);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+a:hover {
+  color: var(--colour-accent-dark);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+h1, h2, h3, h4 {
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--colour-text-primary);
+}
+
+h1 { font-size: 1.75rem; }
+h2 { font-size: 1.375rem; }
+h3 { font-size: 1.125rem; }
+h4 { font-size: 1rem; }
+
+p {
+  color: var(--colour-text-secondary);
+  margin-bottom: var(--space-md);
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+code, pre {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+
+
+/* ==========================================================================
+   3. Layout & Navigation
+   ========================================================================== */
+
+/* Top navigation bar */
+.navbar {
+  background-color: var(--colour-surface);
+  border-bottom: 1px solid var(--colour-border);
+  padding: var(--space-md) var(--space-xl);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+/* Brand / logo text */
+.navbar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--colour-text-primary);
+  letter-spacing: 0.02em;
+}
+
+/* The teal dot before the brand name */
+.navbar__brand::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--colour-accent);
+  flex-shrink: 0;
+}
+
+/* Navigation links */
+.navbar__links {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  list-style: none;
+}
+
+.navbar__links a {
+  color: var(--colour-text-secondary);
+  font-size: 0.9rem;
+  font-weight: 500;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.navbar__links a:hover,
+.navbar__links a.active {
+  color: var(--colour-accent);
+  background-color: var(--colour-accent-dim);
+}
+
+/* Main content wrapper — centres content with max width */
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-2xl) var(--space-xl);
+}
+
+/* Reusable card component */
+.card {
+  background-color: var(--colour-surface);
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+  box-shadow: var(--shadow-card);
+}
+
+/* Page header block at the top of each page */
+.page-header {
+  margin-bottom: var(--space-2xl);
+}
+
+.page-header__title {
+  font-size: 2rem;
+  font-weight: 600;
+  margin-bottom: var(--space-sm);
+}
+
+/* Teal underline accent on page titles */
+.page-header__title span {
+  color: var(--colour-accent);
+}
+
+.page-header__subtitle {
+  color: var(--colour-text-secondary);
+  font-size: 1rem;
+}
+
+
+/* ==========================================================================
+   4. Index Page — Upload Form
+   ========================================================================== */
+
+/* Centred hero layout for the upload form */
+.upload-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 64px);
+  text-align: center;
+  padding: var(--space-2xl) var(--space-xl);
+}
+
+.upload-hero__title {
+  font-size: 2.5rem;
+  font-weight: 600;
+  margin-bottom: var(--space-sm);
+  letter-spacing: -0.02em;
+}
+
+.upload-hero__subtitle {
+  font-size: 1.1rem;
+  color: var(--colour-text-secondary);
+  margin-bottom: var(--space-2xl);
+  max-width: 480px;
+}
+
+/* Upload card — the drag/drop zone */
+.upload-card {
+  background-color: var(--colour-surface);
+  border: 2px dashed var(--colour-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-2xl);
+  width: 100%;
+  max-width: 520px;
+  cursor: pointer;
+  transition: border-color var(--transition-mid),
+              background-color var(--transition-mid);
+}
+
+/* Highlight the upload zone when dragging a file over it */
+.upload-card.drag-over,
+.upload-card:hover {
+  border-color: var(--colour-accent);
+  background-color: var(--colour-accent-dim);
+}
+
+/* Hidden native file input — replaced by the styled zone */
+.upload-card__input {
+  display: none;
+}
+
+/* Upload icon — simple SVG circle with arrow */
+.upload-card__icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto var(--space-md);
+  border-radius: 50%;
+  background-color: var(--colour-accent-dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--colour-accent);
+  font-size: 1.5rem;
+}
+
+.upload-card__label {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--colour-text-primary);
+  margin-bottom: var(--space-xs);
+  cursor: pointer;
+  display: block;
+}
+
+.upload-card__hint {
+  font-size: 0.85rem;
+  color: var(--colour-text-secondary);
+  margin-bottom: var(--space-lg);
+}
+
+/* Shows the selected filename after a file is chosen */
+.upload-card__filename {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--colour-accent);
+  background-color: var(--colour-accent-dim);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-lg);
+  display: none; /* shown by JavaScript when a file is selected */
+  word-break: break-all;
+}
+
+/* Primary submit button */
+.btn-primary {
+  background-color: var(--colour-accent);
+  color: #0d1117;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: var(--space-sm) var(--space-xl);
+  font-family: var(--font-primary);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+  transition: background-color var(--transition-fast),
+              transform var(--transition-fast);
+}
+
+.btn-primary:hover {
+  background-color: var(--colour-accent-dark);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Secondary / outline button */
+.btn-secondary {
+  background-color: transparent;
+  color: var(--colour-text-primary);
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-sm) var(--space-lg);
+  font-family: var(--font-primary);
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--transition-fast),
+              color var(--transition-fast);
+  text-decoration: none;
+  display: inline-block;
+}
+
+.btn-secondary:hover {
+  border-color: var(--colour-accent);
+  color: var(--colour-accent);
+}
+
+/* Loading spinner shown while the prediction request is in progress */
+.spinner {
+  display: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(0, 229, 160, 0.3);
+  border-top-color: var(--colour-accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin: var(--space-md) auto 0;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+
+/* ==========================================================================
+   5. Results Page
+   ========================================================================== */
+
+/* Two-column grid for original vs annotated image */
+.results-images {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-xl);
+}
+
+/* On narrow screens, stack the images vertically */
+@media (max-width: 720px) {
+  .results-images {
+    grid-template-columns: 1fr;
+  }
+}
+
+.results-images__panel {
+  background-color: var(--colour-surface);
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.results-images__panel-header {
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: 1px solid var(--colour-border);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--colour-text-secondary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-family: var(--font-mono);
+}
+
+/* Coloured dot indicating original vs annotated */
+.results-images__panel-header .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot--original  { background-color: var(--colour-text-secondary); }
+.dot--annotated { background-color: var(--colour-accent); }
+
+.results-images__img {
+  width: 100%;
+  height: 340px;
+  object-fit: contain;
+  background-color: var(--colour-bg);
+  padding: var(--space-sm);
+}
+
+/* Summary bar below the images */
+.results-summary {
+  display: flex;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-xl);
+  flex-wrap: wrap;
+}
+
+/* Individual stat pill */
+.results-summary__stat {
+  background-color: var(--colour-surface);
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-sm) var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  flex: 1;
+  min-width: 140px;
+}
+
+.results-summary__stat-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--colour-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-family: var(--font-mono);
+}
+
+.results-summary__stat-value {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--colour-accent);
+  font-family: var(--font-mono);
+}
+
+
+/* ==========================================================================
+   6. Metrics Page
+   ========================================================================== */
+
+/* KPI cards row */
+.metrics-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-md);
+  margin-bottom: var(--space-xl);
+}
+
+.kpi-card {
+  background-color: var(--colour-surface);
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  border-top: 3px solid var(--colour-accent);
+}
+
+.kpi-card__label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--colour-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-family: var(--font-mono);
+  margin-bottom: var(--space-sm);
+}
+
+.kpi-card__value {
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--colour-text-primary);
+  font-family: var(--font-mono);
+  line-height: 1;
+}
+
+.kpi-card__unit {
+  font-size: 0.85rem;
+  color: var(--colour-text-secondary);
+  margin-top: var(--space-xs);
+}
+
+/* Chart containers */
+.chart-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-xl);
+}
+
+@media (max-width: 720px) {
+  .chart-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.chart-card {
+  background-color: var(--colour-surface);
+  border: 1px solid var(--colour-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+}
+
+.chart-card__title {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--colour-text-secondary);
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: var(--space-md);
+}
+
+.chart-card canvas {
+  max-height: 220px;
+}
+
+/* Empty state shown when no requests have been made yet */
+.empty-state {
+  text-align: center;
+  padding: var(--space-2xl);
+  color: var(--colour-text-secondary);
+}
+
+.empty-state__icon {
+  font-size: 2.5rem;
+  margin-bottom: var(--space-md);
+  opacity: 0.4;
+}
+
+.empty-state__text {
+  font-size: 1rem;
+}
+
+
+/* ==========================================================================
+   7. Tables — Detection Results
+   ========================================================================== */
+
+.table-wrapper {
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--colour-border);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+thead {
+  background-color: var(--colour-surface-2);
+}
+
+thead th {
+  padding: var(--space-sm) var(--space-md);
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--colour-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-family: var(--font-mono);
+  border-bottom: 1px solid var(--colour-border);
+}
+
+tbody tr {
+  border-bottom: 1px solid var(--colour-border);
+  transition: background-color var(--transition-fast);
+}
+
+tbody tr:last-child {
+  border-bottom: none;
+}
+
+tbody tr:hover {
+  background-color: var(--colour-surface-2);
+}
+
+tbody td {
+  padding: var(--space-sm) var(--space-md);
+  color: var(--colour-text-primary);
+  vertical-align: middle;
+}
+
+/* Confidence score progress bar inside the table */
+.confidence-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.confidence-bar__track {
+  flex: 1;
+  height: 6px;
+  background-color: var(--colour-surface-2);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.confidence-bar__fill {
+  height: 100%;
+  background-color: var(--colour-accent);
+  border-radius: 99px;
+  transition: width 0.4s ease;
+}
+
+.confidence-bar__label {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--colour-text-secondary);
+  min-width: 42px;
+  text-align: right;
+}
+
+/* Class label badge */
+.label-badge {
+  display: inline-block;
+  background-color: var(--colour-accent-dim);
+  color: var(--colour-accent);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 2px var(--space-sm);
+  border-radius: var(--radius-sm);
+}
+
+
+/* ==========================================================================
+   8. Alerts & Flash Messages
+   ========================================================================== */
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-md);
+  font-size: 0.9rem;
+}
+
+.alert--error {
+  background-color: rgba(248, 81, 73, 0.12);
+  border: 1px solid rgba(248, 81, 73, 0.4);
+  color: #f85149;
+}
+
+.alert--success {
+  background-color: rgba(63, 185, 80, 0.12);
+  border: 1px solid rgba(63, 185, 80, 0.4);
+  color: #3fb950;
+}
+
+.alert--warning {
+  background-color: rgba(227, 179, 65, 0.12);
+  border: 1px solid rgba(227, 179, 65, 0.4);
+  color: #e3b341;
+}
+
+
+/* ==========================================================================
+   9. Utility Classes
+   ========================================================================== */
+
+.text-accent   { color: var(--colour-accent); }
+.text-muted    { color: var(--colour-text-secondary); }
+.text-mono     { font-family: var(--font-mono); }
+.text-sm       { font-size: 0.875rem; }
+.text-center   { text-align: center; }
+
+.mt-sm  { margin-top: var(--space-sm); }
+.mt-md  { margin-top: var(--space-md); }
+.mt-lg  { margin-top: var(--space-lg); }
+.mt-xl  { margin-top: var(--space-xl); }
+.mb-md  { margin-bottom: var(--space-md); }
+.mb-lg  { margin-bottom: var(--space-lg); }
+.mb-xl  { margin-bottom: var(--space-xl); }
+
+.flex          { display: flex; }
+.flex-center   { display: flex; align-items: center; justify-content: center; }
+.gap-sm        { gap: var(--space-sm); }
+.gap-md        { gap: var(--space-md); }
+
+/* Section divider */
+.divider {
+  border: none;
+  border-top: 1px solid var(--colour-border);
+  margin: var(--space-xl) 0;
+}

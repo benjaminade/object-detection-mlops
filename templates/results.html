@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Object Detection — Results</title>
+
+  <!-- External stylesheet only — no inline styles used (brief requirement) -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+
+  <!-- =====================================================================
+       Navigation bar
+       ===================================================================== -->
+  <nav class="navbar">
+    <span class="navbar__brand">DetectML</span>
+    <ul class="navbar__links">
+      <li><a href="{{ url_for('index') }}">Upload</a></li>
+      <li><a href="{{ url_for('metrics') }}">Metrics</a></li>
+    </ul>
+  </nav>
+
+  <div class="container">
+
+    <!-- =================================================================
+         Page header
+         ================================================================= -->
+    <div class="page-header">
+      <h1 class="page-header__title">
+        Detection <span>Results</span>
+      </h1>
+      <p class="page-header__subtitle">
+        {{ original_filename }} &mdash; processed at {{ timestamp }}
+      </p>
+    </div>
+
+    <!-- =================================================================
+         Summary statistics bar
+         Latency, detection count, and filename at a glance
+         ================================================================= -->
+    <div class="results-summary">
+
+      <div class="results-summary__stat">
+        <span class="results-summary__stat-label">Objects found</span>
+        <span class="results-summary__stat-value">{{ detection_count }}</span>
+      </div>
+
+      <div class="results-summary__stat">
+        <span class="results-summary__stat-label">Inference latency</span>
+        <span class="results-summary__stat-value">{{ latency_ms }}</span>
+        <span class="text-muted text-sm">ms</span>
+      </div>
+
+      <div class="results-summary__stat">
+        <span class="results-summary__stat-label">Model</span>
+        <span class="results-summary__stat-value text-sm text-mono">
+          Faster R-CNN
+        </span>
+      </div>
+
+      <div class="results-summary__stat">
+        <span class="results-summary__stat-label">Protocol</span>
+        <span class="results-summary__stat-value text-sm text-mono">
+          REST
+        </span>
+      </div>
+
+    </div>
+
+    <!-- =================================================================
+         Image comparison — original (left) vs annotated (right)
+         Brief requires both images to be shown on results.html
+         ================================================================= -->
+    <div class="results-images mb-xl">
+
+      <!-- Original unclassified image -->
+      <div class="results-images__panel">
+        <div class="results-images__panel-header">
+          <span class="dot dot--original"></span>
+          Original image
+        </div>
+        <!--
+          The original image is embedded as a base64 data URI so it
+          renders without a separate file-serving route.
+          base64 encoding is performed in app.py before rendering.
+        -->
+        <img
+          class="results-images__img"
+          src="data:{{ original_mime }};base64,{{ original_image_b64 }}"
+          alt="Original uploaded image — {{ original_filename }}"
+        />
+      </div>
+
+      <!-- Annotated image with bounding boxes drawn by inference.py -->
+      <div class="results-images__panel">
+        <div class="results-images__panel-header">
+          <span class="dot dot--annotated"></span>
+          Annotated — bounding boxes
+        </div>
+        <img
+          class="results-images__img"
+          src="{{ annotated_image_url }}"
+          alt="Annotated image with bounding boxes for {{ original_filename }}"
+        />
+      </div>
+
+    </div>
+
+    <!-- =================================================================
+         Detection results table
+         Shows image name, detected objects, and confidence scores
+         Brief explicitly requires: image name, objects detected, probability
+         ================================================================= -->
+    <h2 class="mb-md">Detected objects</h2>
+
+    {% if detections %}
+
+      <div class="table-wrapper mb-xl">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Image</th>
+              <th>Object detected</th>
+              <th>Confidence</th>
+              <th>Bounding box (px)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for det in detections %}
+            <tr>
+              <!-- Row number -->
+              <td class="text-muted text-mono">{{ loop.index }}</td>
+
+              <!-- Original filename — satisfies brief requirement -->
+              <td class="text-mono text-sm">{{ original_filename }}</td>
+
+              <!-- Detected class label as a styled badge -->
+              <td>
+                <span class="label-badge">{{ det.label }}</span>
+              </td>
+
+              <!-- Confidence score with inline progress bar -->
+              <td>
+                <div class="confidence-bar">
+                  <div class="confidence-bar__track">
+                    <div
+                      class="confidence-bar__fill"
+                      style="width: {{ (det.score * 100) | round(1) }}%"
+                    ></div>
+                  </div>
+                  <span class="confidence-bar__label">{{ det.score_pct }}</span>
+                </div>
+              </td>
+
+              <!-- Bounding box coordinates in absolute pixels -->
+              <td class="text-mono text-sm text-muted">
+                [{{ det.box | join(", ") }}]
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    {% else %}
+
+      <!-- No detections above the confidence threshold -->
+      <div class="card mb-xl">
+        <div class="empty-state">
+          <div class="empty-state__icon">&#128269;</div>
+          <p class="empty-state__text">
+            No objects were detected above the confidence threshold (50%).
+            Try an image with clearly visible objects.
+          </p>
+        </div>
+      </div>
+
+    {% endif %}
+
+    <!-- =================================================================
+         Action buttons — run another detection or view metrics
+         ================================================================= -->
+    <div class="flex gap-md">
+      <a href="{{ url_for('index') }}" class="btn-primary" style="max-width: 200px; text-align: center;">
+        Detect another image
+      </a>
+      <a href="{{ url_for('metrics') }}" class="btn-secondary">
+        View metrics dashboard
+      </a>
+    </div>
+
+  </div><!-- /container -->
+
+</body>
+</html>

@@ -1,0 +1,27 @@
+# requirements.txt
+# Python dependencies for the Object Detection Flask Application
+# 7147COMP Enterprise Machine Learning — Coursework 2
+#
+# Install locally with:
+#   pip install -r requirements.txt
+#
+# These packages are also installed automatically inside the Docker
+# container when the image is built from the Dockerfile.
+
+# Flask — web framework for the frontend application and REST routes
+Flask==3.0.3
+
+# Requests — HTTP client used by inference.py to call the TF Serving REST API
+requests==2.31.0
+
+# Pillow — image processing library used to preprocess uploads and
+# draw bounding boxes on detected objects
+Pillow==10.3.0
+
+# NumPy — numerical array operations used to prepare the image tensor
+# for the TF Serving JSON payload
+numpy==1.26.4
+
+# Werkzeug — WSGI utility library (installed automatically with Flask,
+# pinned here for reproducibility)
+Werkzeug==3.0.3

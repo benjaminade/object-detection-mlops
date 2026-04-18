@@ -1,0 +1,126 @@
+# =============================================================================
+# docker-compose.yml
+# Defines and links the two containers for the Object Detection MLOps system:
+#   1. tf-serving  — TensorFlow Serving hosting the Faster R-CNN model
+#   2. flask-app   — Flask web application for the user interface
+#
+# 7147COMP Enterprise Machine Learning — Coursework 2
+#
+# Usage:
+#   Start both containers:   docker compose up
+#   Start in background:     docker compose up -d
+#   Stop both containers:    docker compose down
+#   Rebuild Flask image:     docker compose up --build
+# =============================================================================
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Service 1: TensorFlow Serving
+  # Hosts the Faster R-CNN ResNet-50 model and exposes the REST prediction API
+  # ---------------------------------------------------------------------------
+  tf-serving:
+    # Official TensorFlow Serving image with GPU support.
+    # Remove ':latest-gpu' and use 'tensorflow/serving' if no GPU is available.
+    image: tensorflow/serving:latest-gpu
+
+    # Container name — used by Flask to resolve the hostname "tf-serving"
+    # in inference.py: http://tf-serving:8501/v1/models/faster_rcnn:predict
+    container_name: tf-serving
+
+    # Environment variable tells TF Serving which model directory to load
+    environment:
+      - MODEL_NAME=faster_rcnn
+
+    # Port mappings:
+    #   8501 — REST API (used by inference.py)
+    #   8500 — gRPC API (available but not used in this implementation)
+    ports:
+      - "8501:8501"
+      - "8500:8500"
+
+    # Volume mount — binds the local models/faster_rcnn directory to the
+    # path TF Serving reads models from inside the container.
+    # This means model files are not copied into the image — they are
+    # read directly from the host, making model updates straightforward.
+    volumes:
+      - ./models/faster_rcnn:/models/faster_rcnn
+
+    # GPU configuration — enables NVIDIA GPU acceleration for inference.
+    # Requires NVIDIA Container Toolkit installed on the host machine.
+    # Remove this 'deploy' block entirely if running on CPU only.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+    # Health check — Docker polls this endpoint every 15 seconds to confirm
+    # TF Serving has loaded the model and is ready to accept requests.
+    # The Flask container will not start until this check passes.
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/v1/models/faster_rcnn"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+    # Connect to the shared internal network so Flask can reach TF Serving
+    networks:
+      - detection-network
+
+  # ---------------------------------------------------------------------------
+  # Service 2: Flask Web Application
+  # Serves the upload form, results page, and metrics dashboard
+  # ---------------------------------------------------------------------------
+  flask-app:
+    # Build the Flask image from the Dockerfile in the current directory
+    build: .
+
+    # Container name
+    container_name: flask-app
+
+    # Port mapping — maps container port 5000 to host port 5000
+    # Access the application at http://localhost:5000
+    ports:
+      - "5000:5000"
+
+    # Environment variables passed into the Flask container
+    environment:
+      # Secret key for Flask session/flash message signing
+      - FLASK_SECRET_KEY=7147comp-mlops-secret
+
+      # Flask environment — use 'production' for submission
+      - FLASK_ENV=production
+
+    # Volume mount — maps the originals/ folder so uploaded images
+    # persist on the host even if the container is restarted
+    volumes:
+      - ./originals:/app/originals
+      - ./static/uploads:/app/static/uploads
+
+    # Dependency — Flask will not start until tf-serving passes its health check.
+    # This prevents Flask from crashing on startup because TF Serving
+    # is not yet ready to accept inference requests.
+    depends_on:
+      tf-serving:
+        condition: service_healthy
+
+    # Connect to the same internal network as TF Serving
+    networks:
+      - detection-network
+
+    # Restart policy — automatically restarts the Flask container if it crashes
+    restart: on-failure
+
+# -----------------------------------------------------------------------------
+# Internal Docker network
+# Both containers join this network so they can communicate using their
+# service names as hostnames (e.g. http://tf-serving:8501)
+# without exposing internal traffic to the host network
+# -----------------------------------------------------------------------------
+networks:
+  detection-network:
+    driver: bridge

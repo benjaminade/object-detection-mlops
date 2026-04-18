@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Object Detection — Metrics</title>
+
+  <!-- External stylesheet only — no inline styles used (brief requirement) -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+
+  <!--
+    Chart.js — used to render the latency trend and confidence histogram.
+    Loaded from cdnjs — no local copy needed.
+  -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- =====================================================================
+       Navigation bar
+       ===================================================================== -->
+  <nav class="navbar">
+    <span class="navbar__brand">DetectML</span>
+    <ul class="navbar__links">
+      <li><a href="{{ url_for('index') }}">Upload</a></li>
+      <li><a href="{{ url_for('metrics') }}" class="active">Metrics</a></li>
+    </ul>
+  </nav>
+
+  <div class="container">
+
+    <!-- =================================================================
+         Page header
+         ================================================================= -->
+    <div class="page-header">
+      <h1 class="page-header__title">
+        MLOps <span>Metrics</span>
+      </h1>
+      <p class="page-header__subtitle">
+        Real-time inference observability &mdash; latency, throughput, and
+        confidence distribution across all requests this session.
+      </p>
+    </div>
+
+    {% if has_data %}
+
+      <!-- ===============================================================
+           KPI cards — key performance indicators at a glance
+           These mirror the Prometheus metrics described in the CW1 design:
+           request rate, inference latency, and detection counts.
+           =============================================================== -->
+      <div class="metrics-kpis">
+
+        <div class="kpi-card">
+          <div class="kpi-card__label">Total requests</div>
+          <div class="kpi-card__value">{{ total_requests }}</div>
+          <div class="kpi-card__unit">inference calls served</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-card__label">Avg latency</div>
+          <div class="kpi-card__value">{{ avg_latency_ms }}</div>
+          <div class="kpi-card__unit">milliseconds</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-card__label">Min latency</div>
+          <div class="kpi-card__value">{{ min_latency_ms }}</div>
+          <div class="kpi-card__unit">milliseconds</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-card__label">Max latency</div>
+          <div class="kpi-card__value">{{ max_latency_ms }}</div>
+          <div class="kpi-card__unit">milliseconds</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-card__label">Total detections</div>
+          <div class="kpi-card__value">{{ total_detections }}</div>
+          <div class="kpi-card__unit">objects detected</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-card__label">Avg detections</div>
+          <div class="kpi-card__value">{{ avg_detections }}</div>
+          <div class="kpi-card__unit">per request</div>
+        </div>
+
+      </div>
+
+      <!-- ===============================================================
+           Charts — latency trend and confidence histogram
+           Both are rendered by Chart.js using data injected from Flask
+           =============================================================== -->
+      <div class="chart-grid">
+
+        <!-- Latency trend chart — line chart of per-request latency -->
+        <div class="chart-card">
+          <div class="chart-card__title">Inference latency trend (ms)</div>
+          <canvas id="latency-chart" aria-label="Inference latency over time"></canvas>
+        </div>
+
+        <!-- Confidence histogram — distribution of detection scores -->
+        <div class="chart-card">
+          <div class="chart-card__title">Confidence score distribution</div>
+          <canvas id="confidence-chart" aria-label="Distribution of detection confidence scores"></canvas>
+        </div>
+
+      </div>
+
+      <!-- ===============================================================
+           Recent requests log — last 10 inference requests
+           Equivalent to the audit log described in the CW1 governance section
+           =============================================================== -->
+      <h2 class="mb-md">Recent requests</h2>
+
+      <div class="table-wrapper mb-xl">
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Filename</th>
+              <th>Detections</th>
+              <th>Latency (ms)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in recent_requests %}
+            <tr>
+              <td class="text-mono text-sm text-muted">{{ req.timestamp }}</td>
+              <td class="text-mono text-sm">{{ req.filename }}</td>
+              <td>
+                <span class="label-badge">{{ req.num_detections }}</span>
+              </td>
+              <td class="text-mono text-sm">{{ req.latency_ms }} ms</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    {% else %}
+
+      <!-- Empty state — no requests have been processed yet -->
+      <div class="card">
+        <div class="empty-state">
+          <div class="empty-state__icon">&#128202;</div>
+          <p class="empty-state__text">
+            No inference requests have been made yet.<br />
+            <a href="{{ url_for('index') }}">Upload an image</a> to begin
+            generating metrics.
+          </p>
+        </div>
+      </div>
+
+    {% endif %}
+
+  </div><!-- /container -->
+
+  <!-- =====================================================================
+       Chart.js initialisation — only runs when data is available
+       Data is injected from Flask as JSON using the tojson filter
+       ===================================================================== -->
+  {% if has_data %}
+  <script>
+    (function () {
+      "use strict";
+
+      // ----------------------------------------------------------------
+      // Shared Chart.js configuration — dark theme consistent with CSS
+      // ----------------------------------------------------------------
+      var ACCENT_COLOUR      = "#00e5a0";
+      var ACCENT_DIM         = "rgba(0, 229, 160, 0.15)";
+      var GRID_COLOUR        = "rgba(48, 54, 61, 0.8)";
+      var TEXT_COLOUR        = "#8b949e";
+
+      Chart.defaults.color          = TEXT_COLOUR;
+      Chart.defaults.borderColor    = GRID_COLOUR;
+      Chart.defaults.font.family    = "'DM Sans', system-ui, sans-serif";
+      Chart.defaults.font.size      = 12;
+
+      // ----------------------------------------------------------------
+      // Latency trend — line chart
+      // Data injected from Flask: list of {index, latency} dicts
+      // ----------------------------------------------------------------
+      var latencyHistory = {{ latency_history | tojson }};
+
+      var latencyLabels = latencyHistory.map(function (p) {
+        return "#" + p.index;
+      });
+      var latencyValues = latencyHistory.map(function (p) {
+        return p.latency;
+      });
+
+      new Chart(document.getElementById("latency-chart"), {
+        type: "line",
+        data: {
+          labels: latencyLabels,
+          datasets: [{
+            label: "Latency (ms)",
+            data: latencyValues,
+            borderColor: ACCENT_COLOUR,
+            backgroundColor: ACCENT_DIM,
+            borderWidth: 2,
+            pointRadius: 3,
+            pointBackgroundColor: ACCENT_COLOUR,
+            fill: true,
+            tension: 0.35,  /* smooth curve */
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function (ctx) {
+                  return ctx.parsed.y + " ms";
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { maxTicksLimit: 10 }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: function (val) { return val + " ms"; }
+              }
+            }
+          }
+        }
+      });
+
+      // ----------------------------------------------------------------
+      // Confidence histogram — bar chart
+      // Data injected from Flask: list of {bucket, count} dicts
+      // ----------------------------------------------------------------
+      var histData = {{ confidence_histogram | tojson }};
+
+      var histLabels = histData.map(function (b) { return b.bucket; });
+      var histCounts = histData.map(function (b) { return b.count; });
+
+      new Chart(document.getElementById("confidence-chart"), {
+        type: "bar",
+        data: {
+          labels: histLabels,
+          datasets: [{
+            label: "Detections",
+            data: histCounts,
+            backgroundColor: ACCENT_DIM,
+            borderColor: ACCENT_COLOUR,
+            borderWidth: 1,
+            borderRadius: 4,
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: function (ctx) {
+                  return ctx.parsed.y + " detections";
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { font: { size: 10 } }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: {
+                stepSize: 1,
+                callback: function (val) {
+                  return Number.isInteger(val) ? val : "";
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // ----------------------------------------------------------------
+      // Live refresh — polls /api/metrics every 10 seconds and reloads
+      // the page so KPI cards and the request log stay current
+      // ----------------------------------------------------------------
+      setTimeout(function () {
+        window.location.reload();
+      }, 10000);
+
+    }());
+  </script>
+  {% endif %}
+
+</body>
+</html>

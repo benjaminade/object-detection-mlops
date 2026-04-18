@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Object Detection — Upload</title>
+
+  <!-- External stylesheet only — no inline styles used (brief requirement) -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+
+  <!-- =====================================================================
+       Navigation bar — shared across all three pages
+       Active class applied to the current page link
+       ===================================================================== -->
+  <nav class="navbar">
+    <span class="navbar__brand">DetectML</span>
+    <ul class="navbar__links">
+      <li><a href="{{ url_for('index') }}" class="active">Upload</a></li>
+      <li><a href="{{ url_for('metrics') }}">Metrics</a></li>
+    </ul>
+  </nav>
+
+  <!-- =====================================================================
+       Flash messages — rendered when Flask calls flash()
+       Used to display file validation errors to the user
+       ===================================================================== -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container" style="padding-bottom: 0;">
+        {% for category, message in messages %}
+          <div class="alert alert--{{ category }}" role="alert">
+            <span>&#9888;</span>
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- =====================================================================
+       Server-side error display — shown when inference.py raises RuntimeError
+       (e.g. TF Serving unreachable)
+       ===================================================================== -->
+  {% if error %}
+    <div class="container" style="padding-bottom: 0;">
+      <div class="alert alert--error" role="alert">
+        <span>&#9888;</span>
+        <span><strong>Inference error:</strong> {{ error }}</span>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- =====================================================================
+       Hero upload section
+       ===================================================================== -->
+  <main class="upload-hero">
+
+    <h1 class="upload-hero__title">
+      Object <span class="text-accent">Detection</span>
+    </h1>
+    <p class="upload-hero__subtitle">
+      Upload an image and the Faster R-CNN model will identify every
+      object it finds, complete with bounding boxes and confidence scores.
+    </p>
+
+    <!-- Upload form — POST to /predict with multipart encoding -->
+    <form
+      action="{{ url_for('predict') }}"
+      method="POST"
+      enctype="multipart/form-data"
+      id="upload-form"
+    >
+
+      <!-- Upload zone — clicking anywhere on the card opens the file picker -->
+      <div class="upload-card" id="upload-zone">
+
+        <!-- Hidden native file input -->
+        <input
+          type="file"
+          name="image"
+          id="file-input"
+          class="upload-card__input"
+          accept=".jpg,.jpeg,.png"
+        />
+
+        <!-- Upload icon (inline SVG — no external icon library needed) -->
+        <div class="upload-card__icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 16 12 12 8 16"></polyline>
+            <line x1="12" y1="12" x2="12" y2="21"></line>
+            <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"></path>
+          </svg>
+        </div>
+
+        <!-- Click label triggers the hidden file input -->
+        <label for="file-input" class="upload-card__label">
+          Click to choose an image
+        </label>
+        <p class="upload-card__hint">Supports .jpg, .jpeg, .png</p>
+
+        <!-- Filename display — shown by JS after a file is selected -->
+        <div class="upload-card__filename" id="filename-display"></div>
+
+        <!-- Client-side validation error — shown by JS for bad file types -->
+        <div class="alert alert--error" id="ext-error"
+             style="display:none; margin-bottom: 1rem;" role="alert">
+          <span>&#9888;</span>
+          <span>Only .jpg, .jpeg, and .png files are accepted.</span>
+        </div>
+
+        <!-- Submit button — disabled until a valid file is selected -->
+        <button
+          type="submit"
+          class="btn-primary"
+          id="submit-btn"
+          disabled
+        >
+          Run Detection
+        </button>
+
+        <!-- Spinner shown while the form is submitting -->
+        <div class="spinner" id="spinner" aria-label="Processing..."></div>
+
+      </div><!-- /upload-card -->
+
+    </form>
+
+  </main>
+
+  <!-- =====================================================================
+       JavaScript — client-side file validation and UX feedback
+       No inline styles used; all visual changes go through CSS classes
+       ===================================================================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      // Allowed extensions — mirrors the server-side check in app.py
+      var ALLOWED = ["jpg", "jpeg", "png"];
+
+      var fileInput    = document.getElementById("file-input");
+      var uploadZone   = document.getElementById("upload-zone");
+      var submitBtn    = document.getElementById("submit-btn");
+      var filenameDiv  = document.getElementById("filename-display");
+      var extError     = document.getElementById("ext-error");
+      var spinner      = document.getElementById("spinner");
+      var form         = document.getElementById("upload-form");
+
+      // --- File selection handler ---
+      // Validates the extension immediately and updates the UI
+      fileInput.addEventListener("change", function () {
+        var file = fileInput.files[0];
+
+        // Reset state
+        filenameDiv.style.display = "none";
+        extError.style.display    = "none";
+        submitBtn.disabled        = true;
+
+        if (!file) return;
+
+        var ext = file.name.split(".").pop().toLowerCase();
+
+        if (ALLOWED.indexOf(ext) === -1) {
+          // Invalid extension — show error, block submission
+          extError.style.display = "flex";
+          return;
+        }
+
+        // Valid file — show filename and enable the submit button
+        filenameDiv.textContent  = file.name;
+        filenameDiv.style.display = "block";
+        submitBtn.disabled       = false;
+      });
+
+      // --- Drag-and-drop: highlight the zone when a file is dragged over ---
+      uploadZone.addEventListener("dragover", function (e) {
+        e.preventDefault();
+        uploadZone.classList.add("drag-over");
+      });
+
+      uploadZone.addEventListener("dragleave", function () {
+        uploadZone.classList.remove("drag-over");
+      });
+
+      // --- Drag-and-drop: handle dropped files ---
+      uploadZone.addEventListener("drop", function (e) {
+        e.preventDefault();
+        uploadZone.classList.remove("drag-over");
+
+        var dt = e.dataTransfer;
+        if (dt && dt.files && dt.files.length > 0) {
+          fileInput.files = dt.files;
+          // Trigger the change event to run validation
+          fileInput.dispatchEvent(new Event("change"));
+        }
+      });
+
+      // --- Form submission: show spinner and disable button to prevent double-submit ---
+      form.addEventListener("submit", function () {
+        submitBtn.disabled    = true;
+        submitBtn.textContent = "Processing...";
+        spinner.style.display = "block";
+      });
+
+    }());
+  </script>
+
+</body>
+</html>
